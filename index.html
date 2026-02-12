@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FF Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2196F3; --secondary: #1976D2; --bg: #F0F4F8; --white: #FFFFFF; --text: #333; --green: #00C853; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+        /* Banner Slider Styles */
+        .banner-container { width: 100%; height: 180px; overflow: hidden; position: relative; background: #ddd; margin-bottom: 15px; }
+        .banner-wrapper { display: flex; transition: transform 0.5s ease-in-out; height: 100%; }
+        .banner-slide { min-width: 100%; height: 100%; background-size: cover; background-position: center; }
+        .slider-dots { position: absolute; bottom: 10px; width: 100%; text-align: center; }
+        .dot { height: 8px; width: 8px; background-color: rgba(255,255,255,0.5); border-radius: 50%; display: inline-block; margin: 0 4px; }
+        .dot.active { background-color: var(--white); transform: scale(1.2); }
+
+        /* UI Styles */
+        #auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: var(--white); z-index: 2000; padding: 30px; display: flex; flex-direction: column; justify-content: center; }
+        .input-box { width: 100%; padding: 15px; background: #F5F5F5; border-radius: 10px; margin-bottom: 15px; border: 1px solid #ddd; outline: none; }
+        .btn-main { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; padding: 15px; border-radius: 10px; font-weight: 600; width: 100%; margin-top: 10px; cursor: pointer; box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3); }
+
+        .app-header { background: var(--white); padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 100; }
+        .header-balance { background: #E3F2FD; color: var(--primary); padding: 5px 12px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+
+        .wallet-card { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; margin: 20px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 20px rgba(33, 150, 243, 0.3); text-align: center; }
+        
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 0 20px; }
+        .pkg-card { background: var(--white); padding: 15px; border-radius: 15px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.03); cursor: pointer; }
+        .pkg-card:active { transform: scale(0.98); }
+
+        /* LIST ITEM STYLING */
+        .list-container { padding: 0 20px; }
+        .list-item { background: var(--white); padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); animation: fadeIn 0.5s; transition: all 0.3s; }
+        
+        .list-left { display: flex; flex-direction: column; }
+        .list-title { font-weight: 500; font-size: 14px; color: #333; margin-bottom: 2px; }
+        .list-sub { font-size: 11px; color: #888; }
+        
+        .list-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .list-amt { font-weight: 700; font-size: 14px; }
+        
+        .status-badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .st-pending { color: #FF9800; background: #FFF3E0; border: 1px solid #FFE0B2; }
+        .st-success, .st-completed { color: #4CAF50; background: #E8F5E9; border: 1px solid #C8E6C9; }
+        .st-rejected { color: #F44336; background: #FFEBEE; border: 1px solid #FFCDD2; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--white); display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 100; }
+        .nav-icon { text-align: center; color: #9E9E9E; font-size: 10px; cursor: pointer; transition: 0.3s; }
+        .nav-icon.active { color: var(--primary); transform: translateY(-2px); }
+        .nav-icon i { font-size: 20px; margin-bottom: 4px; display: block; }
+
+        .page { display: none; padding-top: 0; animation: fadeIn 0.3s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #F0F4F8; z-index: 1000; overflow-y: auto; display: none; }
+        .modal-header { background: var(--white); padding: 20px; display: flex; align-items: center; gap: 15px; font-weight: 600; font-size: 18px; }
+        .modal-body { padding: 20px; }
+        .detail-box { background: var(--white); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .btn-pay { background: var(--green); color: white; border: none; padding: 12px; border-radius: 8px; width: 100%; font-weight: 600; margin-bottom: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <h2 style="text-align:center; color: var(--primary); margin-bottom: 20px;"><i class="fa-solid fa-gamepad"></i> FF Store</h2>
+        <input type="email" id="login-email" class="input-box" placeholder="Email">
+        <input type="password" id="login-pass" class="input-box" placeholder="Password">
+        <button class="btn-main" onclick="handleAuth()">Login / Register</button>
+    </div>
+
+    <div id="main-app" style="display: none;">
+        <div class="app-header">
+            <div style="font-weight:700;">FF Store</div>
+            <div class="header-balance" onclick="nav('wallet')"><i class="fa-solid fa-wallet"></i> ₹<span id="header-bal-amt">0</span></div>
+        </div>
+
+        <!-- HOME PAGE -->
+        <div id="home-page" class="page active">
+            <div class="banner-container">
+                <div class="banner-wrapper" id="banner-track"></div>
+                <div class="slider-dots" id="banner-dots"></div>
+            </div>
+
+            <h3 style="padding: 0 20px; margin: 15px 0;">Select Package</h3>
+            <div class="grid" id="packages-grid">Loading...</div>
+        </div>
+
+        <!-- WALLET PAGE -->
+        <div id="wallet-page" class="page">
+            <div style="padding-top: 15px;"></div>
+            <div class="wallet-card">
+                <div>Available Balance</div>
+                <div class="wallet-amount">₹<span id="main-bal-amt">0</span></div>
+                <button class="btn-main" onclick="openAddMoney()" style="background: rgba(255,255,255,0.25); width: auto; padding: 8px 20px;">+ Add Money</button>
+            </div>
+            <h4 style="padding: 0 20px; margin-bottom: 10px;">Transactions History</h4>
+            <div class="list-container" id="trans-list">
+                <p style="text-align:center; font-size:12px; color:#888;">No transactions yet.</p>
+            </div>
+        </div>
+
+        <!-- PROFILE PAGE -->
+        <div id="profile-page" class="page">
+            <div style="padding-top: 15px;"></div>
+            <div class="detail-box" style="margin: 20px; text-align:center;">
+                <div style="width:60px; height:60px; background:#E3F2FD; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; color:var(--primary); font-size:24px;"><i class="fa-solid fa-user"></i></div>
+                <h3 id="disp-email" style="font-size:16px;">User</h3>
+                <button class="btn-main" onclick="contactSupport()" style="background: #25D366; margin-top: 15px;"><i class="fa-brands fa-whatsapp"></i> Contact Support</button>
+                <button class="btn-main" onclick="auth.signOut()" style="background: #FFEBEE; color: #D32F2F; margin-top: 10px; box-shadow:none;">Logout</button>
+            </div>
+            <h4 style="padding: 0 20px;">Order History</h4>
+            <div class="list-container" id="order-history"></div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-icon active" onclick="nav('home')"><i class="fa-solid fa-house"></i> Home</div>
+            <div class="nav-icon" onclick="nav('wallet')"><i class="fa-solid fa-wallet"></i> Wallet</div>
+            <div class="nav-icon" onclick="nav('profile')"><i class="fa-solid fa-user"></i> Profile</div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="add-money-modal" class="modal-overlay">
+        <div class="modal-header"><i class="fa-solid fa-arrow-left" onclick="closeModal('add-money-modal')"></i> Add Money</div>
+        <div class="modal-body">
+            <div class="detail-box">
+                <input type="number" id="pay-amount" class="input-box" placeholder="Amount (e.g. 100)">
+                <button class="btn-pay" onclick="payNow()">Pay Now (UPI)</button>
+                <p style="font-size:11px; text-align:center; color:#777;">Pay to: <span id="admin-upi-txt">...</span></p>
+            </div>
+            <div class="detail-box">
+                <p style="font-size:12px; margin-bottom:10px; color:#555;">After payment, enter UTR below:</p>
+                <input type="text" id="req-utr" class="input-box" placeholder="Enter UTR / Ref No">
+                <button class="btn-main" onclick="submitDeposit()">Submit UTR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="purchase-modal" class="modal-overlay">
+        <div class="modal-header"><i class="fa-solid fa-arrow-left" onclick="closeModal('purchase-modal')"></i> Checkout</div>
+        <div class="modal-body">
+            <div class="detail-box" style="text-align: center;">
+                <h2 id="buy-pkg-title">...</h2>
+                <h1 style="color: var(--primary); margin:10px 0;" id="buy-pkg-price">...</h1>
+            </div>
+            <input type="text" id="order-uid" class="input-box" placeholder="Player UID">
+            <input type="text" id="order-name" class="input-box" placeholder="Game Name">
+            <button class="btn-main" onclick="processOrder()">Confirm & Pay</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // CONFIGURATION
+        const firebaseConfig = {
+  apiKey: "AIzaSyCHZ4_PhE2gbJBDzipArubqJpHW88Alw5o",
+  authDomain: "tournament-62f77.firebaseapp.com",
+  databaseURL: "https://tournament-62f77-default-rtdb.firebaseio.com",
+  projectId: "tournament-62f77",
+  storageBucket: "tournament-62f77.firebasestorage.app",
+  messagingSenderId: "59905181993",
+  appId: "1:59905181993:web:8ad4f721ac50c09c478f38",
+  measurementId: "G-QHHJ1BJWMP"
+};
+        
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+        
+        let currentUser = null;
+        let selectedPack = null;
+        let adminUpi = "";
+        let adminName = "";
+        let supportLink = "";
+
+        // --- AUTH ---
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                document.getElementById('disp-email').innerText = user.email;
+                loadData();
+            } else {
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('main-app').style.display = 'none';
+            }
+        });
+
+        function handleAuth() {
+            const e = document.getElementById('login-email').value;
+            const p = document.getElementById('login-pass').value;
+            if(!e || !p) return alert("Enter email and password");
+            
+            auth.signInWithEmailAndPassword(e, p).catch(() => {
+                auth.createUserWithEmailAndPassword(e, p).then(creds => {
+                    db.ref('users/'+creds.user.uid+'/balance').set(0);
+                    alert("Account Created! Welcome.");
+                }).catch(err => alert(err.message));
+            });
+        }
+
+        // --- LOAD DATA ---
+        function loadData() {
+            // 1. Balance Listener
+            db.ref('users/'+currentUser.uid+'/balance').on('value', s => {
+                const b = s.val() || 0;
+                document.getElementById('header-bal-amt').innerText = b;
+                document.getElementById('main-bal-amt').innerText = b;
+            });
+
+            // 2. Load Packages
+            db.ref('packages').on('value', s => {
+                const g = document.getElementById('packages-grid'); 
+                g.innerHTML = '';
+                s.forEach(c => {
+                    const p = c.val();
+                    const div = document.createElement('div');
+                    div.className = 'pkg-card';
+                    div.innerHTML = `<i class="fa-regular fa-gem" style="color:#00BCD4; font-size:24px;"></i><div class="pkg-amt">${p.diamonds}</div><div class="pkg-price">₹${p.price}</div>`;
+                    div.onclick = () => { 
+                        selectedPack = p; 
+                        document.getElementById('purchase-modal').style.display='block'; 
+                        document.getElementById('buy-pkg-title').innerText = p.diamonds+" Diamonds"; 
+                        document.getElementById('buy-pkg-price').innerText = "₹"+p.price; 
+                    };
+                    g.appendChild(div);
+                });
+            });
+
+            // 3. Settings (UPI)
+            db.ref('settings').once('value', s => {
+                const v = s.val() || {};
+                adminUpi = v.upi; 
+                adminName = v.payeeName; 
+                supportLink = v.supportLink;
+                document.getElementById('admin-upi-txt').innerText = adminUpi || "Loading...";
+            });
+            
+            loadHistory();
+            initBannerSlider();
+        }
+
+        // --- HISTORY & AUTO-DELETE LOGIC ---
+        function loadHistory() {
+            // 1. Wallet Transactions (Deposit)
+            db.ref('transactions').orderByChild('uid').equalTo(currentUser.uid).on('value', snap => {
+                const l = document.getElementById('trans-list'); 
+                l.innerHTML='';
+                const a = []; 
+                snap.forEach(c => a.push({key: c.key, ...c.val()}));
+                
+                if(a.length === 0) l.innerHTML = '<p style="text-align:center; font-size:12px; color:#888;">No transactions yet.</p>';
+
+                // Sort by time (Newest First)
+                a.sort((x, y) => y.timestamp - x.timestamp);
+
+                a.forEach(t => {
+                    // Badge Logic
+                    let badge = '';
+                    if(t.status === 'pending') badge = '<span class="status-badge st-pending">PENDING</span>';
+                    else if(t.status === 'success') badge = '<span class="status-badge st-success">SUCCESS</span>';
+                    else if(t.status === 'rejected') badge = '<span class="status-badge st-rejected">REJECTED</span>';
+
+                    const sign = t.type === 'credit' ? '+' : '-';
+                    const color = t.type === 'credit' ? 'var(--primary)' : '#F44336';
+
+                    l.innerHTML += `
+                    <div class="list-item" id="tx-${t.key}">
+                        <div class="list-left">
+                            <span class="list-title">${t.description}</span>
+                            <span class="list-sub">${new Date(t.timestamp).toLocaleDateString()} ${new Date(t.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        </div>
+                        <div class="list-right">
+                            <span class="list-amt" style="color:${color}">${sign}₹${t.amount}</span>
+                            ${badge}
+                        </div>
+                    </div>`;
+
+                    // ============================================
+                    // AUTO DELETE LOGIC
+                    // If Status is SUCCESS or REJECTED, delete after 5 Seconds
+                    // ============================================
+                    if(t.status === 'success' || t.status === 'rejected') {
+                        setTimeout(() => {
+                            // Check if element still exists to avoid errors, then delete from DB
+                            const el = document.getElementById('tx-' + t.key);
+                            if(el) {
+                                // Fade out effect
+                                el.style.opacity = '0';
+                                setTimeout(() => {
+                                    db.ref('transactions/' + t.key).remove();
+                                }, 500);
+                            } else {
+                                // Just remove if not in DOM
+                                db.ref('transactions/' + t.key).remove();
+                            }
+                        }, 5000); // 5 Seconds Delay
+                    }
+                });
+            });
+
+            // 2. Orders History
+            db.ref('orders').orderByChild('placedByUid').equalTo(currentUser.uid).on('value', snap => {
+                const l = document.getElementById('order-history'); 
+                l.innerHTML='';
+                const a = []; 
+                snap.forEach(c => a.push({key: c.key, ...c.val()}));
+                
+                if(a.length === 0) l.innerHTML = '<p style="text-align:center; font-size:12px; color:#888;">No orders yet.</p>';
+                a.sort((x, y) => y.timestamp - x.timestamp);
+
+                a.forEach(o => {
+                    l.innerHTML += `
+                    <div class="list-item">
+                        <div class="list-left">
+                            <span class="list-title">${o.diamonds} DM - ₹${o.price}</span>
+                            <span class="list-sub">UID: ${o.targetUid}</span>
+                        </div>
+                        <div class="list-right">
+                            <span class="status-badge st-${o.status}">${o.status}</span>
+                        </div>
+                    </div>`;
+                    
+                    // Auto delete completed orders too
+                    if(o.status === 'completed' || o.status === 'rejected') {
+                        setTimeout(() => { db.ref('orders/' + o.key).remove(); }, 5000);
+                    }
+                });
+            });
+        }
+
+        // --- DEPOSIT SUBMISSION LOGIC ---
+        function submitDeposit() {
+            const amt = parseInt(document.getElementById('pay-amount').value);
+            const utr = document.getElementById('req-utr').value;
+            
+            if(!amt || !utr) return alert("Please enter Amount and UTR");
+
+            // 1. Create Transaction in History as 'PENDING'
+            const txRef = db.ref('transactions').push();
+            const txId = txRef.key;
+            
+            txRef.set({
+                uid: currentUser.uid, 
+                type: 'credit', 
+                amount: amt, 
+                description: `Add Money (UTR: ${utr})`, 
+                status: 'pending', // Starts as pending
+                timestamp: Date.now() 
+            }).then(() => {
+                // 2. Send Request to Admin for Approval
+                // Admin panel should use txId to update the status later
+                db.ref('deposit_requests').push({ 
+                    uid: currentUser.uid, 
+                    amount: amt, 
+                    utr: utr, 
+                    txId: txId, // Link this request to the history item
+                    timestamp: Date.now() 
+                });
+
+                alert("Request Submitted! Check Wallet History for status."); 
+                closeModal('add-money-modal');
+                nav('wallet'); // Take user to wallet to see Pending status
+            });
+        }
+
+        function processOrder() {
+            const uid = document.getElementById('order-uid').value;
+            const name = document.getElementById('order-name').value;
+            if(!uid || !name) return alert("Enter details");
+            const pr = parseInt(selectedPack.price);
+
+            db.ref('users/'+currentUser.uid+'/balance').transaction(curr => {
+                if((curr||0) >= pr) return curr - pr;
+                return; 
+            }, (err, comm) => {
+                if(comm) {
+                    db.ref('orders').push({ 
+                        placedByUid: currentUser.uid, 
+                        targetUid: uid, 
+                        targetName: name, 
+                        diamonds: selectedPack.diamonds, 
+                        price: pr, 
+                        status: 'pending', 
+                        timestamp: Date.now() 
+                    });
+                    
+                    // Instant success for debit
+                    db.ref('transactions').push({ 
+                        uid: currentUser.uid, 
+                        type: 'debit', 
+                        amount: pr, 
+                        description: `Buy ${selectedPack.diamonds} DM`, 
+                        status: 'success', 
+                        timestamp: Date.now() 
+                    });
+                    
+                    alert("Order Placed!"); closeModal('purchase-modal');
+                } else alert("Low Balance");
+            });
+        }
+
+        // Helpers
+        function payNow() {
+            const amt = document.getElementById('pay-amount').value;
+            if(!amt || !adminUpi) return alert("Check amount or Admin UPI");
+            window.location.href = `upi://pay?pa=${adminUpi}&pn=${encodeURIComponent(adminName)}&am=${amt}&cu=INR&tn=Topup`;
+        }
+        function contactSupport() {
+            if(supportLink) window.open(supportLink, '_blank');
+            else alert("Support link not set");
+        }
+        function nav(id) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id+'-page').classList.add('active'); document.querySelectorAll('.nav-icon').forEach(i=>i.classList.remove('active')); event.currentTarget.classList.add('active'); }
+        function openAddMoney() { document.getElementById('add-money-modal').style.display='block'; }
+        function closeModal(id) { document.getElementById(id).style.display='none'; }
+        
+        function initBannerSlider() {
+            db.ref('banners').on('value', snap => {
+                const track = document.getElementById('banner-track');
+                const dots = document.getElementById('banner-dots');
+                track.innerHTML = ''; dots.innerHTML = '';
+                const banners = []; snap.forEach(c => banners.push(c.val().url));
+                if(banners.length === 0) { document.querySelector('.banner-container').style.display = 'none'; return; }
+                document.querySelector('.banner-container').style.display = 'block';
+                banners.forEach((url, i) => {
+                    const slide = document.createElement('div'); slide.className = 'banner-slide'; slide.style.backgroundImage = `url('${url}')`; track.appendChild(slide);
+                    const dot = document.createElement('span'); dot.className = i===0 ? 'dot active' : 'dot'; dots.appendChild(dot);
+                });
+                let idx = 0; setInterval(() => { idx = (idx + 1) % banners.length; track.style.transform = `translateX(-${idx * 100}%)`; Array.from(dots.children).forEach((d, i) => d.className = i===idx ? 'dot active' : 'dot'); }, 3000);
+            });
+        }
+    </script>
+</body>
+</html>
